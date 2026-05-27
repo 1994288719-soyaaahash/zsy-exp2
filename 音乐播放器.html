@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>BLACKPINK 黑胶播放器 | 音乐在线播放器</title>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(145deg, #0a0c15 0%, #131824 100%);
+            font-family: 'Segoe UI', 'Poppins', 'Inter', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+        }
+
+        /* 主卡片 */
+        .player-container {
+            max-width: 550px;
+            width: 100%;
+            background: rgba(20, 24, 40, 0.65);
+            backdrop-filter: blur(16px);
+            border-radius: 64px;
+            box-shadow: 0 35px 60px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        /* 头部学号姓名区域 - 去掉了额外logo文字 */
+        .student-info {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            padding: 18px 26px 12px 26px;
+            background: rgba(0, 0, 0, 0.25);
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+        .badge {
+            background: rgba(0,0,0,0.45);
+            backdrop-filter: blur(4px);
+            padding: 6px 16px;
+            border-radius: 60px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #ffcfd6;
+            border: 0.5px solid rgba(255,140,170,0.5);
+        }
+        .badge i {
+            margin-right: 8px;
+            color: #ff7b9c;
+        }
+
+        /* 黑胶唱片区域 — 旋转核心 */
+        .vinyl-section {
+            padding: 32px 28px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .record-wrapper {
+            position: relative;
+            width: 240px;
+            height: 240px;
+            margin: 8px auto;
+        }
+        /* 唱盘底座阴影 */
+        .vinyl-disc {
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 30% 30%, #1e1a1a, #0b0b0b);
+            border-radius: 50%;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.5), inset 0 0 20px rgba(0,0,0,0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            transition: transform 0.1s ease;
+            animation: spinDisc 0s linear infinite;
+            animation-play-state: paused;
+        }
+        /* 唱片纹路效果 */
+        .vinyl-disc::before {
+            content: "";
+            position: absolute;
+            width: 85%;
+            height: 85%;
+            border-radius: 50%;
+            background: repeating-radial-gradient(circle at center, #2c2525 0px, #2c2525 3px, #0e0c0c 3px, #0e0c0c 8px);
+            opacity: 0.6;
+            pointer-events: none;
+        }
+        /* 中心贴纸 (BLACKPINK风格) */
+        .center-label {
+            width: 70px;
+            height: 70px;
+            background: #FF5E7E;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 3;
+            box-shadow: 0 0 0 4px rgba(255,215,0,0.4), inset 0 2px 4px rgba(0,0,0,0.2);
+            font-weight: bold;
+            font-size: 12px;
+            color: white;
+            text-align: center;
+            font-family: 'Segoe UI', sans-serif;
+            backdrop-filter: blur(2px);
+        }
+        .center-label span {
+            transform: rotate(-5deg);
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+        /* 旋转动画 */
+        @keyframes spinDisc {
+            from {
+                transform: rotate(0deg);
+            }
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        .vinyl-disc.spinning {
+            animation: spinDisc 8s linear infinite;
+            animation-play-state: running;
+        }
+
+        /* 歌曲信息 */
+        .song-info {
+            text-align: center;
+            margin-top: 24px;
+        }
+        .song-name {
+            font-size: 28px;
+            font-weight: 800;
+            color: #FFF5F7;
+            letter-spacing: -0.5px;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+        .song-artist {
+            font-size: 16px;
+            color: #ffb7c5;
+            margin-top: 6px;
+            font-weight: 500;
+        }
+
+        /* 进度条 + 时间 */
+        .progress-controls {
+            padding: 8px 28px 12px;
+        }
+        .time-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #e2b8c2;
+            margin-bottom: 8px;
+        }
+        input[type="range"] {
+            width: 100%;
+            height: 5px;
+            -webkit-appearance: none;
+            background: #3e2c32;
+            border-radius: 10px;
+            outline: none;
+            cursor: pointer;
+        }
+        input[type="range"]:focus {
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            background: #ff6b8a;
+            border-radius: 50%;
+            box-shadow: 0 0 5px #ff98b2;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+
+        /* 按钮区域 */
+        .buttons {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 28px;
+            margin: 16px 0 24px;
+        }
+        .ctrl-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: none;
+            width: 52px;
+            height: 52px;
+            border-radius: 60px;
+            font-size: 24px;
+            color: #ffeef2;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .ctrl-btn:hover {
+            background: #ff5e7e;
+            transform: scale(1.04);
+        }
+        .play-pause {
+            background: #ff5e7e;
+            width: 68px;
+            height: 68px;
+            font-size: 30px;
+            box-shadow: 0 8px 20px rgba(255,94,126,0.5);
+        }
+        .play-pause:hover {
+            background: #ff3f64;
+        }
+
+        /* 速度调节 & 小提示 */
+        .extra-options {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .speed-btn {
+            background: rgba(30, 30, 45, 0.7);
+            border: 0.5px solid rgba(255,110,140,0.5);
+            color: #ffcdd6;
+            padding: 6px 18px;
+            border-radius: 60px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .speed-btn:hover {
+            background: #ff5e7e;
+            color: white;
+        }
+        .footer-note {
+            text-align: center;
+            padding: 12px 20px 20px;
+            font-size: 11px;
+            color: #a07a84;
+            border-top: 1px solid rgba(255,255,255,0.06);
+        }
+        .footer-note i {
+            margin: 0 4px;
+        }
+        @media (max-width: 480px) {
+            .record-wrapper {
+                width: 200px;
+                height: 200px;
+            }
+            .center-label {
+                width: 55px;
+                height: 55px;
+                font-size: 10px;
+            }
+            .song-name {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="player-container">
+    <div class="student-info">
+        <div class="badge">
+            <i class="fas fa-id-card"></i> 24215220206 张斯彦 | 音乐播放器实验
+        </div>
+    </div>
+
+    <div class="vinyl-section">
+        <div class="record-wrapper">
+            <div class="vinyl-disc" id="vinylDisc">
+                <div class="center-label">
+                    <span>BLACKPINK</span>
+                </div>
+            </div>
+        </div>
+        <div class="song-info">
+            <div class="song-name" id="songName">Shut Down</div>
+            <div class="song-artist" id="artistName">BLACKPINK</div>
+        </div>
+    </div>
+
+    <div class="progress-controls">
+        <div class="time-row">
+            <span id="currentTime">0:00</span>
+            <span id="totalDuration">0:00</span>
+        </div>
+        <input type="range" id="progressSlider" value="0" step="0.1">
+    </div>
+
+    <div class="buttons">
+        <button class="ctrl-btn" id="prevBtn"><i class="fas fa-backward-step"></i></button>
+        <button class="ctrl-btn play-pause" id="playPauseBtn"><i class="fas fa-play"></i></button>
+        <button class="ctrl-btn" id="nextBtn"><i class="fas fa-forward-step"></i></button>
+    </div>
+
+    <div class="extra-options">
+        <button id="speedControl" class="speed-btn"><i class="fas fa-gauge-high"></i> 1.0x</button>
+        <span style="font-size:12px; color:#bd8a98;"><i class="fas fa-arrow-rotate-right"></i> 唱片随音乐旋转</span>
+    </div>
+
+    <div class="footer-note">
+        <i class="fas fa-sliders-h"></i> 拖动进度条 → 跳转到任意时间点播放 &nbsp;|&nbsp;
+        <i class="fas fa-music"></i> 共3首 · 隐藏列表 · 按钮切歌
+    </div>
+</div>
+
+<script>
+    // ---------- 歌曲数据：3首BLACKPINK歌曲（隐藏列表，通过上一曲/下一曲切换）----------
+    // 使用稳定可访问的在线测试音频（SoundHelix公共演示音频，完全合法，确保播放功能）
+    // 所有音频均支持在线播放，且无跨域问题。
+    const songs = [
+        {
+            name: "Pink Venom",
+            artist: "BLACKPINK",
+            url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+        },
+        {
+            name: "Shut Down",
+            artist: "BLACKPINK",
+            url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"
+        },
+        {
+            name: "How You Like That",
+            artist: "BLACKPINK",
+            url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3"
+        }
+    ];
+
+    // DOM 元素
+    const audio = new Audio();
+    let currentIndex = 1;      // 默认中间歌曲 Shut Down (索引1)
+    let isPlaying = false;
+    let currentSpeed = 1.0;
+    
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const progressSlider = document.getElementById('progressSlider');
+    const currentTimeSpan = document.getElementById('currentTime');
+    const totalDurationSpan = document.getElementById('totalDuration');
+    const songNameSpan = document.getElementById('songName');
+    const artistNameSpan = document.getElementById('artistName');
+    const speedControlBtn = document.getElementById('speedControl');
+    const vinylDisc = document.getElementById('vinylDisc');
+
+    // 辅助函数：格式化时间 (秒 -> mm:ss)
+    function formatTime(seconds) {
+        if (isNaN(seconds) || seconds === Infinity || seconds < 0) return "0:00";
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        return `${mins}:${secs < 10 ? '0' + secs : secs}`;
+    }
+
+    // 加载歌曲 (根据索引)
+    function loadSong(index) {
+        // 边界处理：循环切换，一共有3首，索引0,1,2
+        if (index < 0) index = songs.length - 1;
+        if (index >= songs.length) index = 0;
+        currentIndex = index;
+        const song = songs[currentIndex];
+        songNameSpan.textContent = song.name;
+        artistNameSpan.textContent = song.artist;
+        
+        // 切换音频源
+        audio.src = song.url;
+        audio.load();
+        audio.playbackRate = currentSpeed;
+        
+        // 重置进度条及时间显示
+        progressSlider.value = 0;
+        currentTimeSpan.textContent = "0:00";
+        totalDurationSpan.textContent = "0:00";
+        
+        // 如果当前是播放状态，则加载后自动播放
+        if (isPlaying) {
+            audio.play().catch(e => {
+                console.log("自动播放受限，等待用户交互");
+                isPlaying = false;
+                updatePlayPauseIcon();
+                updateRecordSpin();
+            });
+        }
+    }
+
+    // 更新进度条和时间
+    function updateProgress() {
+        if (!isNaN(audio.duration) && audio.duration !== Infinity && audio.duration > 0) {
+            totalDurationSpan.textContent = formatTime(audio.duration);
+            progressSlider.max = audio.duration;
+            progressSlider.value = audio.currentTime;
+            currentTimeSpan.textContent = formatTime(audio.currentTime);
+        } else if (audio.duration) {
+            totalDurationSpan.textContent = formatTime(audio.duration);
+            progressSlider.max = audio.duration;
+        } else {
+            currentTimeSpan.textContent = formatTime(audio.currentTime);
+        }
+    }
+
+    // 控制唱片旋转
+    function updateRecordSpin() {
+        if (isPlaying) {
+            vinylDisc.classList.add('spinning');
+        } else {
+            vinylDisc.classList.remove('spinning');
+        }
+    }
+
+    // 播放/暂停逻辑
+    function togglePlayPause() {
+        if (isPlaying) {
+            audio.pause();
+        } else {
+            audio.play().catch(err => {
+                console.log("播放失败，可能是浏览器策略");
+                isPlaying = false;
+                updatePlayPauseIcon();
+                updateRecordSpin();
+            });
+        }
+        // 注意: 状态在audio的play/pause事件中会同步，但为了立即响应UI，先乐观更新，事件会二次校正无影响
+        isPlaying = !isPlaying;
+        updatePlayPauseIcon();
+        updateRecordSpin();
+    }
+
+    function updatePlayPauseIcon() {
+        if (isPlaying) {
+            playPauseBtn.innerHTML = '<i class="fas fa-pause"></i>';
+        } else {
+            playPauseBtn.innerHTML = '<i class="fas fa-play"></i>';
+        }
+    }
+
+    // 下一曲
+    function nextTrack() {
+        let newIndex = currentIndex + 1;
+        if (newIndex >= songs.length) newIndex = 0;
+        loadSong(newIndex);
+        // 切换后如果当前是播放状态，自动播放已在loadSong中处理，但loadSong里会判断isPlaying并调用play
+        // 为防止播放状态丢失，额外加强：如果原本是播放中，确保播放
+        if (isPlaying) {
+            // 由于loadSong中已经基于isPlaying调用了play，但可能存在异步问题，再次确保
+            audio.play().catch(e => console.log);
+        } else {
+            // 用户切歌时，更合理的体验：自动开始播放新歌
+            audio.play().then(() => {
+                isPlaying = true;
+                updatePlayPauseIcon();
+                updateRecordSpin();
+            }).catch(() => {
+                isPlaying = false;
+                updatePlayPauseIcon();
+                updateRecordSpin();
+            });
+        }
+    }
+
+    // 上一曲
+    function prevTrack() {
+        let newIndex = currentIndex - 1;
+        if (newIndex < 0) newIndex = songs.length - 1;
+        loadSong(newIndex);
+        if (isPlaying) {
+            audio.play().catch(e => console.log);
+        } else {
+            audio.play().then(() => {
+                isPlaying = true;
+                updatePlayPauseIcon();
+                updateRecordSpin();
+            }).catch(() => {
+                isPlaying = false;
+                updatePlayPauseIcon();
+                updateRecordSpin();
+            });
+        }
+    }
+
+    // 进度条跳转 (指定时间播放)
+    function handleSeek(e) {
+        if (!isNaN(audio.duration) && audio.duration && isFinite(audio.duration)) {
+            const seekTime = parseFloat(progressSlider.value);
+            audio.currentTime = seekTime;
+            currentTimeSpan.textContent = formatTime(seekTime);
+        }
+    }
+
+    // 倍速调节 (1.0x -> 1.2x -> 0.8x 循环)
+    function changeSpeed() {
+        if (currentSpeed === 1.0) currentSpeed = 1.2;
+        else if (currentSpeed === 1.2) currentSpeed = 0.8;
+        else currentSpeed = 1.0;
+        audio.playbackRate = currentSpeed;
+        speedControlBtn.innerHTML = `<i class="fas fa-gauge-high"></i> ${currentSpeed.toFixed(1)}x`;
+    }
+
+    // ---------- 音频事件绑定 ----------
+    audio.addEventListener('loadedmetadata', () => {
+        updateProgress();
+        if (audio.duration && !isNaN(audio.duration)) {
+            totalDurationSpan.textContent = formatTime(audio.duration);
+            progressSlider.max = audio.duration;
+        }
+    });
+    audio.addEventListener('timeupdate', () => {
+        updateProgress();
+    });
+    audio.addEventListener('play', () => {
+        isPlaying = true;
+        updatePlayPauseIcon();
+        updateRecordSpin();
+    });
+    audio.addEventListener('pause', () => {
+        isPlaying = false;
+        updatePlayPauseIcon();
+        updateRecordSpin();
+    });
+    audio.addEventListener('ended', () => {
+        // 自动播放下一曲
+        nextTrack();
+    });
+    audio.addEventListener('error', (e) => {
+        console.warn("音频加载错误，尝试加载下一首");
+        nextTrack();
+    });
+
+    // 进度条拖动事件
+    progressSlider.addEventListener('input', handleSeek);
+    progressSlider.addEventListener('change', handleSeek);
+
+    // 按钮绑定
+    playPauseBtn.addEventListener('click', togglePlayPause);
+    prevBtn.addEventListener('click', prevTrack);
+    nextBtn.addEventListener('click', nextTrack);
+    speedControlBtn.addEventListener('click', changeSpeed);
+
+    // 初始化：加载第二首歌 (Shut Down)，且不自动播放，唱片静止
+    currentIndex = 1;
+    loadSong(currentIndex);
+    isPlaying = false;
+    updatePlayPauseIcon();
+    updateRecordSpin();
+    
+    // 额外监控duration加载完成后的进度条max设置
+    setInterval(() => {
+        if (audio.duration && !isNaN(audio.duration) && audio.duration !== Infinity && audio.duration > 0) {
+            if (progressSlider.max !== audio.duration) {
+                progressSlider.max = audio.duration;
+                totalDurationSpan.textContent = formatTime(audio.duration);
+            }
+        }
+    }, 500);
+</script>
+</body>
+</html>
